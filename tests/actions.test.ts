@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+const stripe = vi.hoisted(() => ({
+  paymentIntents: { create: vi.fn() },
+  customers: { list: vi.fn(), create: vi.fn(), update: vi.fn() },
+}));
+vi.mock("@/lib/stripe", () => ({ APP_ID: "ee75", getStripe: () => stripe }));
+
+import { createTicketIntent, submitRsvp } from "@/app/invite/[slug]/tickets/actions";
+import { events } from "@/lib/events";
+
+const details = {
+  firstName: " James ",
+  lastName: "O’Neill",
+  email: "James@Example.com",
+  phone: "",
+  pledgeSemester: "Fall",
+  pledgeYear: "1982",
+  showOnList: true,
+};
+
+const original = events.map((event) => event.priceCents);
+const setPrice = (slug: string, priceCents: number | null) => {
+  events.find((event) => event.slug === slug)!.priceCents = priceCents;
+};
+const listReturns = (customers: object[]) =>
+  stripe.customers.list.mockReturnValue(
+    (async function* () {
+      yield* customers;
+    })(),
+  );
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  setPrice("formal-dinner", 12500);
+  setPrice("family-night", 0);
+  setPrice("golf", null);
+  listReturns([]);
+  stripe.paymentIntents.create.mockResolvedValue({ client_secret: "secret" });
+});
+afterEach(() => events.forEach((event, i) => (event.priceCents = original[i])));
+
+const expectNoWrites = () => {
+  expect(stripe.paymentIntents.create).not.toHaveBeenCalled();
+  expect(stripe.customers.create).not.toHaveBeenCalled();
+  expect(stripe.customers.update).not.toHaveBeenCalled();
+};
+
+describe("refusals", () => {
+  test.each(["formal-dinner", "golf", "nope", undefined])("RSVP to %s", async (slug) => {
+    expect((await submitRsvp(slug, details)).ok).toBe(false);
+    expectNoWrites();
+  });
+  test.each(["family-night", "golf", "nope", undefined])("payment for %s", async (slug) => {
+    expect((await createTicketIntent(slug, details)).ok).toBe(false);
+    expectNoWrites();
+  });
+  test.each([
+    ["firstName", " "],
+    ["lastName", ""],
+    ["email", "not-an-email"],
+    ["pledgeSemester", "Winter"],
+    ["pledgeYear", "1951"],
+    ["pledgeYear", "2027"],
+    ["pledgeYear", ""],
+  ])("invalid %s %j", async (field, value) => {
+    const input = { ...details, [field]: value };
+    for (const result of [await submitRsvp("family-night", input), await createTicketIntent("formal-dinner", input)]) {
+      expect(result).toMatchObject({ ok: false, fieldErrors: { [field]: expect.any(String) } });
+    }
+    expectNoWrites();
+  });
+});
+
+test("the charge uses the configured price, whatever the client sends", async () => {
+  const result = await createTicketIntent("formal-dinner", { ...details, amount: 1, priceCents: 1 });
+  expect(result).toEqual({ ok: true, clientSecret: "secret" });
+  expect(stripe.paymentIntents.create).toHaveBeenCalledWith({
+    amount: 12500,
+    currency: "usd",
+    allowed_payment_method_types: ["card"],
+    receipt_email: "james@example.com",
+    description: "Formal Dinner Party · Epsilon Eta 75th",
+    metadata: {
+      app: "ee75",
+      kind: "ticket",
+      event_slug: "formal-dinner",
+      first_name: "James",
+      last_name: "O’Neill",
+      pledge_semester: "Fall",
+      pledge_year: "1982",
+      show_on_list: "true",
+    },
+  });
+});
+
+test("a new RSVP creates a Customer, ignoring the same person's RSVP to another event", async () => {
+  listReturns([{ id: "other", metadata: { app: "ee75", event_slug: "golf", kind: "rsvp" } }]);
+  expect(await submitRsvp("family-night", { ...details, showOnList: false })).toEqual({ ok: true });
+  expect(stripe.customers.list).toHaveBeenCalledWith(expect.objectContaining({ email: "james@example.com" }));
+  expect(stripe.customers.create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      email: "james@example.com",
+      name: "James O’Neill",
+      metadata: expect.objectContaining({ kind: "rsvp", event_slug: "family-night", show_on_list: "false" }),
+    }),
+  );
+  expect(stripe.customers.update).not.toHaveBeenCalled();
+});
+
+test("a repeat RSVP updates the same Customer and clears a cancellation", async () => {
+  listReturns([{ id: "cus_1", metadata: { app: "ee75", event_slug: "family-night", kind: "rsvp", cancelled: "true" } }]);
+  expect(await submitRsvp("family-night", details)).toEqual({ ok: true });
+  expect(stripe.customers.create).not.toHaveBeenCalled();
+  expect(stripe.customers.update).toHaveBeenCalledWith(
+    "cus_1",
+    expect.objectContaining({ metadata: expect.objectContaining({ cancelled: "" }) }),
+  );
+});
+
+test("a Stripe failure returns a message instead of throwing", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  stripe.customers.create.mockRejectedValue(new Error("down"));
+  stripe.paymentIntents.create.mockRejectedValue(new Error("down"));
+  expect(await submitRsvp("family-night", details)).toMatchObject({ ok: false, message: expect.any(String) });
+  expect(await createTicketIntent("formal-dinner", details)).toMatchObject({ ok: false, message: expect.any(String) });
+});

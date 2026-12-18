@@ -1,0 +1,140 @@
+export type EventDay = {
+  /** Schedule heading, e.g. "Thursday · February 25" */
+  heading: string;
+  /** Flyer date, e.g. "Thursday, February 25, 2027" */
+  long: string;
+  /** Order summary date, e.g. "Thu, Feb 25" */
+  short: string;
+};
+
+const THU: EventDay = { heading: "Thursday · February 25", long: "Thursday, February 25, 2027", short: "Thu, Feb 25" };
+const FRI: EventDay = { heading: "Friday · February 26", long: "Friday, February 26, 2027", short: "Fri, Feb 26" };
+const SAT: EventDay = { heading: "Saturday · February 27", long: "Saturday, February 27, 2027", short: "Sat, Feb 27" };
+const SUN: EventDay = { heading: "Sunday · February 28", long: "Sunday, February 28, 2027", short: "Sun, Feb 28" };
+
+export type ReunionEvent = {
+  slug: string;
+  day: EventDay;
+  time: string;
+  name: string;
+  venue: string;
+  /** Line under the event name, e.g. "at Pardini’s" */
+  flyerSubtitle: string;
+  /** null until confirmed; the site shows [VENUE ADDRESS] */
+  address: string | null;
+  /** null until written; the site shows a bracketed placeholder */
+  description: string | null;
+  /**
+   * Price in cents, e.g. 12500 for $125.
+   * 0 = free RSVP. null = not decided yet (the button is disabled).
+   */
+  priceCents: number | null;
+};
+
+export const events: ReunionEvent[] = [
+  {
+    slug: "family-night",
+    day: THU,
+    time: "4–8 PM",
+    name: "Family Night",
+    venue: "Downing Planetarium, Fresno State",
+    flyerSubtitle: "at Downing Planetarium",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+  {
+    slug: "golf",
+    day: FRI,
+    time: "Noon",
+    name: "Golf Tournament",
+    venue: "Dragonfly Golf Club, Madera",
+    flyerSubtitle: "at Dragonfly Golf Club",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+  {
+    slug: "opening-reception",
+    day: FRI,
+    time: "5–8 PM",
+    name: "Opening Reception",
+    venue: "Smittcamp Alumni House",
+    flyerSubtitle: "at Smittcamp Alumni House",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+  {
+    slug: "holdem",
+    day: FRI,
+    time: "8 PM",
+    name: "Texas Hold’em Tournament",
+    venue: "ΣΧ house",
+    flyerSubtitle: "at the ΣΧ house",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+  {
+    slug: "bowling",
+    day: SAT,
+    time: "11 AM–2 PM",
+    name: "Bowling Tournament",
+    venue: "Bulldog Bowl",
+    flyerSubtitle: "at Bulldog Bowl",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+  {
+    slug: "cocktail-reception",
+    day: SAT,
+    time: "5–6 PM",
+    name: "Cocktail Reception",
+    venue: "The Red Room",
+    flyerSubtitle: "at The Red Room",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+  {
+    slug: "formal-dinner",
+    day: SAT,
+    time: "6 PM",
+    name: "Formal Dinner Party",
+    venue: "Pardini’s",
+    flyerSubtitle: "at Pardini’s",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+  {
+    slug: "departure-brunch",
+    day: SUN,
+    time: "10 AM–1 PM",
+    name: "Departure Brunch",
+    venue: "ΣΧ house",
+    flyerSubtitle: "at the ΣΧ house",
+    address: null,
+    description: null,
+    priceCents: null,
+  },
+];
+
+export function getEvent(slug: unknown): ReunionEvent | undefined {
+  return events.find((event) => event.slug === slug);
+}
+
+export type EventKind = "paid" | "free" | "undecided";
+
+export function eventKind({ priceCents }: Pick<ReunionEvent, "priceCents">): EventKind {
+  if (priceCents === null) return "undecided";
+  return priceCents === 0 ? "free" : "paid";
+}
+
+export function formatPrice(priceCents: number | null): string {
+  if (priceCents === null) return "[$PRICE]";
+  const dollars = priceCents / 100;
+  return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
+}

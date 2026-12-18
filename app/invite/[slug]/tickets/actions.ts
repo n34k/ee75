@@ -1,0 +1,99 @@
+"use server";
+
+import { eventKind, getEvent } from "@/lib/events";
+import { APP_ID, getStripe } from "@/lib/stripe";
+import { parseDetails, type Details, type FieldErrors } from "@/lib/validation";
+
+type Failure = { ok: false; message: string; fieldErrors?: FieldErrors };
+export type RsvpResult = { ok: true } | Failure;
+export type TicketIntentResult = { ok: true; clientSecret: string } | Failure;
+
+const CHECK_FIELDS = "Please check the highlighted fields.";
+
+function attendeeMetadata(kind: "ticket" | "rsvp", slug: string, details: Details) {
+  return {
+    app: APP_ID,
+    kind,
+    event_slug: slug,
+    first_name: details.firstName,
+    last_name: details.lastName,
+    pledge_semester: details.pledgeSemester,
+    pledge_year: details.pledgeYear,
+    show_on_list: String(details.showOnList),
+  };
+}
+
+// Both actions can be called by anyone with any arguments, so each one looks up
+// the event and its price in the config and ignores what the client believes.
+
+export async function submitRsvp(slug: unknown, input: unknown): Promise<RsvpResult> {
+  const event = getEvent(slug);
+  if (!event || eventKind(event) !== "free") {
+    return { ok: false, message: "This event isn’t open for free RSVPs." };
+  }
+  const parsed = parseDetails(input);
+  if (!parsed.ok) return { ok: false, message: CHECK_FIELDS, fieldErrors: parsed.fieldErrors };
+
+  const { details } = parsed;
+  const record = {
+    name: `${details.firstName} ${details.lastName}`,
+    phone: details.phone,
+    metadata: attendeeMetadata("rsvp", event.slug, details),
+  };
+
+  try {
+    const stripe = getStripe();
+    // list() is immediately consistent; search() isn't.
+    let existingId: string | undefined;
+    for await (const customer of stripe.customers.list({ email: details.email, limit: 100 })) {
+      const { app, event_slug, kind } = customer.metadata;
+      if (app === APP_ID && event_slug === event.slug && kind === "rsvp") {
+        existingId = customer.id;
+        break;
+      }
+    }
+
+    if (existingId) {
+      // An empty value deletes the key, so an RSVP that was cancelled becomes active again.
+      await stripe.customers.update(existingId, {
+        ...record,
+        metadata: { ...record.metadata, cancelled: "" },
+      });
+    } else {
+      await stripe.customers.create({ ...record, email: details.email });
+    }
+    return { ok: true };
+  } catch (error) {
+    console.error("RSVP failed", error);
+    return { ok: false, message: "We couldn’t save your RSVP. Please try again in a moment." };
+  }
+}
+
+export async function createTicketIntent(slug: unknown, input: unknown): Promise<TicketIntentResult> {
+  const event = getEvent(slug);
+  if (!event || !event.priceCents) {
+    return { ok: false, message: "Tickets aren’t on sale for this event." };
+  }
+  const parsed = parseDetails(input);
+  if (!parsed.ok) return { ok: false, message: CHECK_FIELDS, fieldErrors: parsed.fieldErrors };
+
+  const { details } = parsed;
+  try {
+    const intent = await getStripe().paymentIntents.create({
+      amount: event.priceCents,
+      currency: "usd",
+      allowed_payment_method_types: ["card"],
+      receipt_email: details.email,
+      description: `${event.name} · Epsilon Eta 75th`,
+      metadata: {
+        ...attendeeMetadata("ticket", event.slug, details),
+        ...(details.phone && { phone: details.phone }),
+      },
+    });
+    if (!intent.client_secret) throw new Error("PaymentIntent has no client secret");
+    return { ok: true, clientSecret: intent.client_secret };
+  } catch (error) {
+    console.error("Creating the payment failed", error);
+    return { ok: false, message: "We couldn’t start the payment. You haven’t been charged. Please try again." };
+  }
+}
