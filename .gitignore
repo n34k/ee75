@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.vercel
+
+# secrets
+.env*
+!.env.example
+
+# design handoff: kept locally, not published
+epsilon-eta-site-handoff/
