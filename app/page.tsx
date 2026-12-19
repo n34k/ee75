@@ -14,7 +14,7 @@ export default function Home() {
       <main>
         <section className="hero">
           <p className="caps hero-eyebrow">Epsilon Eta Chapter of Sigma Chi · Fresno State</p>
-          <h1>75th Birthday Reunion</h1>
+          <h1>75th Anniversary Reunion</h1>
           <p className="caps hero-date">February 25–28, 2027</p>
 
           <div className="hero-grid">

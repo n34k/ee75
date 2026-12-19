@@ -13,7 +13,7 @@ const cormorant = Cormorant_Garamond({
 const inter = Inter({ subsets: ["latin", "greek"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: { default: "Epsilon Eta 75th Birthday Reunion", template: "%s · Epsilon Eta 75th" },
+  title: { default: "Epsilon Eta 75th Anniversary Reunion", template: "%s · Epsilon Eta 75th" },
   description: "Epsilon Eta Chapter of Sigma Chi, Fresno State. February 25–28, 2027.",
 };
 

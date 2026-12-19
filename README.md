@@ -1,4 +1,4 @@
-# Epsilon Eta 75th Birthday Reunion
+# Epsilon Eta 75th Anniversary Reunion
 
 Event site for the Epsilon Eta Chapter of Sigma Chi (Fresno State), February 25–28, 2027. Built with Next.js. Stripe is the only data store: there is no database, webhook or admin page.
 
