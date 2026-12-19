@@ -61,6 +61,9 @@ export default async function SuccessPage({ params, searchParams }: PageProps<"/
           <strong>Please bring {formatPrice(event.doorPriceCents)} cash</strong> for your buy-in at the door.
         </p>
       )}
+      {outcome === "rsvp" && event.noHost && (
+        <p>This is a no-host event, so you’ll pay for your own orders at the venue.</p>
+      )}
       {outcome === "failed" ? (
         <Link href={`/invite/${event.slug}/tickets`} className="button">
           Back to the form

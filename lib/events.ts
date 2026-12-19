@@ -49,6 +49,8 @@ export type ReunionEvent = {
   couplePriceCents?: number;
   /** Free RSVP events only: cash due at the door. Shown to people, never charged online. */
   doorPriceCents?: number;
+  /** Free RSVP events only: guests pay for their own orders at the venue. */
+  noHost?: boolean;
 };
 
 export const events: ReunionEvent[] = [
@@ -117,7 +119,8 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at The Red Room",
     address: "2257 W Shaw Ave, Fresno, CA",
     description: null,
-    priceCents: null,
+    priceCents: 0,
+    noHost: true,
   },
   {
     slug: "formal-dinner",

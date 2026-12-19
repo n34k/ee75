@@ -3,6 +3,9 @@ import { Crest } from "./crest";
 
 export function OrderSummary({ event, ticketType = "single" }: { event: ReunionEvent; ticketType?: TicketType }) {
   const free = eventKind(event) === "free";
+  const payThere = event.doorPriceCents
+    ? [`${formatPrice(event.doorPriceCents)} buy-in`, "Cash at the door"]
+    : event.noHost && ["No-host event", "Pay at the venue"];
   const price = formatPrice(ticketPrice(event, ticketType));
   return (
     <aside className="summary" aria-label="Order summary">
@@ -18,13 +21,13 @@ export function OrderSummary({ event, ticketType = "single" }: { event: ReunionE
       </div>
       <div className="summary-line">
         <span>{free ? "1 RSVP" : ticketType === "couple" ? "1 couple ticket" : "1 ticket"}</span>
-        <span>{!free ? price : event.doorPriceCents ? "No charge" : "Free"}</span>
+        <span>{!free ? price : payThere ? "No charge" : "Free"}</span>
       </div>
-      {event.doorPriceCents && (
+      {payThere && (
         <>
           <div className="summary-line">
-            <span>{formatPrice(event.doorPriceCents)} buy-in</span>
-            <span>Cash at the door</span>
+            <span>{payThere[0]}</span>
+            <span>{payThere[1]}</span>
           </div>
           <div className="summary-line summary-total">
             <span>Due today</span>

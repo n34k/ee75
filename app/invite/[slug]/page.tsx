@@ -7,6 +7,7 @@ import { eventKind, formatPrice, getEvent, type ReunionEvent } from "@/lib/event
 
 function ticketText(event: ReunionEvent): string {
   if (event.doorPriceCents) return `${formatPrice(event.doorPriceCents)} buy-in, cash at the door · RSVP requested`;
+  if (event.noHost) return "No-host, pay at the venue · RSVP requested";
   if (event.priceCents === 0) return "Free · RSVP requested";
   const single = `${formatPrice(event.priceCents)} per person`;
   return event.couplePriceCents ? `${single} · ${formatPrice(event.couplePriceCents)} per couple` : single;
@@ -70,6 +71,11 @@ export default async function EventPage({ params }: PageProps<"/invite/[slug]">)
           {event.doorPriceCents && (
             <p className="button-note">
               RSVP here, then bring {formatPrice(event.doorPriceCents)} cash to the door. Nothing is charged online.
+            </p>
+          )}
+          {event.noHost && (
+            <p className="button-note">
+              RSVP here, then pay for your own orders at the venue. Nothing is charged online.
             </p>
           )}
         </div>

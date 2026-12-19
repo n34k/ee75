@@ -27,10 +27,11 @@ Everything about the events is in `lib/events.ts`. Redeploy after changing it.
 | `0` | Free event with an RSVP form |
 | `null` | Not decided: shows `[$PRICE]` and the button is disabled |
 
-Two optional fields cover special cases:
+Three optional fields cover special cases:
 
 - `couplePriceCents` (paid events): also offers a couple ticket at that total price, with an optional guest name. Formal Dinner uses this.
 - `doorPriceCents` (events with `priceCents: 0`): cash due at the door. The site shows it clearly but never charges it. Texas Hold'em uses this.
+- `noHost` (events with `priceCents: 0`): tells people they pay for their own orders at the venue. Cocktail Reception uses this.
 
 `address` and `description` show bracketed placeholders while they are `null`.
 

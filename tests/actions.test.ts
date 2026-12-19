@@ -131,13 +131,16 @@ describe("configured prices", () => {
     ["formal-dinner", "family"],
     ["holdem", "single"],
     ["holdem", "couple"],
+    ["cocktail-reception", "single"],
     ["bowling", "single"],
   ])("refuses to sell a %s %s ticket", async (slug, ticketType) => {
     expect((await createTicketIntent(slug, { ...details, ticketType })).ok).toBe(false);
     expectNoWrites();
   });
 
-  test("poker takes a free RSVP, and the paid events don't", async () => {
+  test("poker and cocktails take a free RSVP, and the paid events don't", async () => {
+    expect(await submitRsvp("cocktail-reception", details)).toEqual({ ok: true });
+    listReturns([]);
     expect(await submitRsvp("holdem", details)).toEqual({ ok: true });
     expect(stripe.customers.create).toHaveBeenCalledWith(
       expect.objectContaining({ metadata: expect.objectContaining({ event_slug: "holdem", party_size: "1" }) }),
