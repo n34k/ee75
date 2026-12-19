@@ -41,8 +41,14 @@ export default async function TicketsPage({ params }: PageProps<"/invite/[slug]/
       </Link>
       <h1 className="page-title">{free ? "RSVP" : "Purchase your ticket"}</h1>
       <div className="ticket-layout">
-        {free ? <RsvpForm slug={event.slug} /> : <PaidForm slug={event.slug} priceCents={event.priceCents} />}
-        <OrderSummary event={event} />
+        {free ? (
+          <>
+            <RsvpForm slug={event.slug} />
+            <OrderSummary event={event} />
+          </>
+        ) : (
+          <PaidForm event={event} />
+        )}
       </div>
     </main>
   );

@@ -90,7 +90,60 @@ test("the charge uses the configured price, whatever the client sends", async ()
       pledge_semester: "Fall",
       pledge_year: "1982",
       show_on_list: "true",
+      party_size: "1",
+      ticket_type: "single",
     },
+  });
+});
+
+describe("configured prices", () => {
+  beforeEach(() => events.forEach((event, i) => (event.priceCents = original[i])));
+  const created = () => stripe.paymentIntents.create.mock.calls[0][0];
+
+  test.each([
+    ["golf", "single", 10000],
+    ["formal-dinner", "single", 10000],
+    ["formal-dinner", "couple", 20000],
+  ])("%s %s ticket charges %i", async (slug, ticketType, amount) => {
+    expect((await createTicketIntent(slug, { ...details, ticketType, amount: 1 })).ok).toBe(true);
+    expect(created().amount).toBe(amount);
+  });
+
+  test("a couple ticket records both people", async () => {
+    await createTicketIntent("formal-dinner", { ...details, ticketType: "couple", guestName: " Mary " });
+    expect(created()).toMatchObject({
+      description: "Formal Dinner Party (couple) · Epsilon Eta 75th",
+      metadata: { ticket_type: "couple", party_size: "2", guest_name: "Mary" },
+    });
+  });
+
+  test("the guest name is optional, and dropped from a single ticket", async () => {
+    await createTicketIntent("formal-dinner", { ...details, ticketType: "couple", guestName: "" });
+    await createTicketIntent("formal-dinner", { ...details, ticketType: "single", guestName: "Mary" });
+    expect(stripe.paymentIntents.create).toHaveBeenCalledTimes(2);
+    for (const [params] of stripe.paymentIntents.create.mock.calls) {
+      expect(params.metadata).not.toHaveProperty("guest_name");
+    }
+  });
+
+  test.each([
+    ["golf", "couple"],
+    ["formal-dinner", "family"],
+    ["holdem", "single"],
+    ["holdem", "couple"],
+    ["bowling", "single"],
+  ])("refuses to sell a %s %s ticket", async (slug, ticketType) => {
+    expect((await createTicketIntent(slug, { ...details, ticketType })).ok).toBe(false);
+    expectNoWrites();
+  });
+
+  test("poker takes a free RSVP, and the paid events don't", async () => {
+    expect(await submitRsvp("holdem", details)).toEqual({ ok: true });
+    expect(stripe.customers.create).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: expect.objectContaining({ event_slug: "holdem", party_size: "1" }) }),
+    );
+    expect((await submitRsvp("golf", details)).ok).toBe(false);
+    expect((await submitRsvp("formal-dinner", details)).ok).toBe(false);
   });
 });
 

@@ -1,8 +1,9 @@
-import { eventKind, formatPrice, type ReunionEvent } from "@/lib/events";
+import { eventKind, formatPrice, ticketPrice, type ReunionEvent, type TicketType } from "@/lib/events";
 import { Crest } from "./crest";
 
-export function OrderSummary({ event }: { event: ReunionEvent }) {
+export function OrderSummary({ event, ticketType = "single" }: { event: ReunionEvent; ticketType?: TicketType }) {
   const free = eventKind(event) === "free";
+  const price = formatPrice(ticketPrice(event, ticketType));
   return (
     <aside className="summary" aria-label="Order summary">
       <p className="caps">Your order</p>
@@ -16,14 +17,26 @@ export function OrderSummary({ event }: { event: ReunionEvent }) {
         </div>
       </div>
       <div className="summary-line">
-        <span>{free ? "1 RSVP" : "1 ticket"}</span>
-        <span>{free ? "Free" : formatPrice(event.priceCents)}</span>
+        <span>{free ? "1 RSVP" : ticketType === "couple" ? "1 couple ticket" : "1 ticket"}</span>
+        <span>{!free ? price : event.doorPriceCents ? "No charge" : "Free"}</span>
       </div>
+      {event.doorPriceCents && (
+        <>
+          <div className="summary-line">
+            <span>{formatPrice(event.doorPriceCents)} buy-in</span>
+            <span>Cash at the door</span>
+          </div>
+          <div className="summary-line summary-total">
+            <span>Due today</span>
+            <span>$0</span>
+          </div>
+        </>
+      )}
       {!free && (
         <>
           <div className="summary-line summary-total">
             <span>Total</span>
-            <span>{formatPrice(event.priceCents)}</span>
+            <span>{price}</span>
           </div>
           <p className="summary-note">A receipt and ticket confirmation are emailed to you.</p>
         </>

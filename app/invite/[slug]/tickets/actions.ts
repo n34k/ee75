@@ -1,6 +1,6 @@
 "use server";
 
-import { eventKind, getEvent } from "@/lib/events";
+import { eventKind, getEvent, ticketPrice } from "@/lib/events";
 import { APP_ID, getStripe } from "@/lib/stripe";
 import { parseDetails, type Details, type FieldErrors } from "@/lib/validation";
 
@@ -20,6 +20,7 @@ function attendeeMetadata(kind: "ticket" | "rsvp", slug: string, details: Detail
     pledge_semester: details.pledgeSemester,
     pledge_year: details.pledgeYear,
     show_on_list: String(details.showOnList),
+    party_size: kind === "ticket" && details.ticketType === "couple" ? "2" : "1",
   };
 }
 
@@ -71,23 +72,29 @@ export async function submitRsvp(slug: unknown, input: unknown): Promise<RsvpRes
 
 export async function createTicketIntent(slug: unknown, input: unknown): Promise<TicketIntentResult> {
   const event = getEvent(slug);
-  if (!event || !event.priceCents) {
+  if (!event || eventKind(event) !== "paid") {
     return { ok: false, message: "Tickets aren’t on sale for this event." };
   }
   const parsed = parseDetails(input);
   if (!parsed.ok) return { ok: false, message: CHECK_FIELDS, fieldErrors: parsed.fieldErrors };
 
   const { details } = parsed;
+  const couple = details.ticketType === "couple";
+  const amount = ticketPrice(event, details.ticketType);
+  if (!amount) return { ok: false, message: "That ticket isn’t available for this event." };
+
   try {
     const intent = await getStripe().paymentIntents.create({
-      amount: event.priceCents,
+      amount,
       currency: "usd",
       allowed_payment_method_types: ["card"],
       receipt_email: details.email,
-      description: `${event.name} · Epsilon Eta 75th`,
+      description: `${event.name}${couple ? " (couple)" : ""} · Epsilon Eta 75th`,
       metadata: {
         ...attendeeMetadata("ticket", event.slug, details),
+        ticket_type: details.ticketType,
         ...(details.phone && { phone: details.phone }),
+        ...(couple && details.guestName && { guest_name: details.guestName }),
       },
     });
     if (!intent.client_secret) throw new Error("PaymentIntent has no client secret");

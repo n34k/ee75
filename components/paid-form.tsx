@@ -5,9 +5,10 @@ import { loadStripe, type Appearance } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { createTicketIntent } from "@/app/invite/[slug]/tickets/actions";
-import { formatPrice } from "@/lib/events";
+import { formatPrice, ticketPrice, type ReunionEvent, type TicketType } from "@/lib/events";
 import { parseDetails, type FieldErrors } from "@/lib/validation";
-import { DetailsFields, focusFirstError, FormFooter, readDetails } from "./details-fields";
+import { DetailsFields, Field, focusFirstError, FormFooter, readDetails } from "./details-fields";
+import { OrderSummary } from "./order-summary";
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
@@ -46,9 +47,26 @@ const APPEARANCE: Appearance = {
   },
 };
 
-type Props = { slug: string; priceCents: number };
+type FormProps = {
+  event: ReunionEvent;
+  ticketType: TicketType;
+  onTicketTypeChange: (type: TicketType) => void;
+};
 
-export function PaidForm(props: Props) {
+/** The payment form and its order summary, which both follow the chosen ticket. */
+export function PaidForm({ event }: { event: ReunionEvent }) {
+  const [ticketType, setTicketType] = useState<TicketType>("single");
+  return (
+    <>
+      <PaymentForm event={event} ticketType={ticketType} onTicketTypeChange={setTicketType} />
+      <OrderSummary event={event} ticketType={ticketType} />
+    </>
+  );
+}
+
+function PaymentForm(props: FormProps) {
+  const amount = ticketPrice(props.event, props.ticketType);
+  if (!amount) return null;
   if (!stripePromise) {
     return (
       <div className="ticket-form">
@@ -64,7 +82,7 @@ export function PaidForm(props: Props) {
       options={{
         mode: "payment",
         // Display only. The server sets the amount that is charged.
-        amount: props.priceCents,
+        amount,
         currency: "usd",
         allowedPaymentMethodTypes: ["card"],
         appearance: APPEARANCE,
@@ -76,7 +94,8 @@ export function PaidForm(props: Props) {
   );
 }
 
-function CheckoutForm({ slug, priceCents }: Props) {
+function CheckoutForm({ event, ticketType, onTicketTypeChange }: FormProps) {
+  const { slug, couplePriceCents } = event;
   const router = useRouter();
   const stripe = useStripe();
   const elements = useElements();
@@ -87,10 +106,10 @@ function CheckoutForm({ slug, priceCents }: Props) {
   // The payment from an earlier attempt, kept so that a retry can't charge twice.
   const attempt = useRef<{ details: string; clientSecret: string } | null>(null);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSubmit(submit: React.FormEvent<HTMLFormElement>) {
+    submit.preventDefault();
     if (!stripe || !elements) return;
-    const form = event.currentTarget;
+    const form = submit.currentTarget;
     const parsed = parseDetails(readDetails(form));
     setErrors(parsed.ok ? {} : parsed.fieldErrors);
     setMessage("");
@@ -144,11 +163,45 @@ function CheckoutForm({ slug, priceCents }: Props) {
 
   return (
     <form className="ticket-form" onSubmit={handleSubmit} noValidate>
+      {couplePriceCents && (
+        <fieldset disabled={pending}>
+          <legend>Ticket</legend>
+          <div className="field-row">
+            {(["single", "couple"] as const).map((type) => (
+              <label key={type} className="choice">
+                <input
+                  type="radio"
+                  name="ticketType"
+                  value={type}
+                  checked={ticketType === type}
+                  onChange={() => onTicketTypeChange(type)}
+                />
+                <span>{type === "couple" ? "Couple" : "Single"}</span>
+                <span>{formatPrice(ticketPrice(event, type))}</span>
+              </label>
+            ))}
+          </div>
+          {ticketType === "couple" && (
+            <Field
+              name="guestName"
+              label={<>Guest name <span>(optional)</span></>}
+              errors={errors}
+              type="text"
+              autoComplete="off"
+              maxLength={200}
+            />
+          )}
+        </fieldset>
+      )}
       <DetailsFields errors={errors} />
       <fieldset>
         <legend>Payment</legend>
         <PaymentElement
-          options={{ wallets: { applePay: "never", googlePay: "never", link: "never" } }}
+          options={{
+            // Tabs show the card fields straight away; the default layout starts collapsed.
+            layout: "tabs",
+            wallets: { applePay: "never", googlePay: "never", link: "never" },
+          }}
           onLoadError={() => {
             setCardUnavailable(true);
             setMessage("The card form couldn’t load. Please refresh the page or try again later.");
@@ -162,7 +215,7 @@ function CheckoutForm({ slug, priceCents }: Props) {
           Payments are processed securely by Stripe.
         </p>
       </fieldset>
-      <FormFooter message={message} pending={pending} disabled={!stripe || cardUnavailable} label={`Pay ${formatPrice(priceCents)}`} />
+      <FormFooter message={message} pending={pending} disabled={!stripe || cardUnavailable} label={`Pay ${formatPrice(ticketPrice(event, ticketType))}`} />
     </form>
   );
 }

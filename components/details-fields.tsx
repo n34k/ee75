@@ -15,7 +15,7 @@ export function focusFirstError(form: HTMLFormElement) {
 
 type FieldName = Exclude<keyof FieldErrors, "showOnList">;
 
-function Field({
+export function Field({
   name,
   label,
   errors,

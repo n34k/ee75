@@ -3,7 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AttendeeList } from "@/components/attendee-list";
 import { Flyer } from "@/components/flyer";
-import { eventKind, formatPrice, getEvent } from "@/lib/events";
+import { eventKind, formatPrice, getEvent, type ReunionEvent } from "@/lib/events";
+
+function ticketText(event: ReunionEvent): string {
+  if (event.doorPriceCents) return `${formatPrice(event.doorPriceCents)} buy-in, cash at the door · RSVP requested`;
+  if (event.priceCents === 0) return "Free · RSVP requested";
+  const single = `${formatPrice(event.priceCents)} per person`;
+  return event.couplePriceCents ? `${single} · ${formatPrice(event.couplePriceCents)} per couple` : single;
+}
 
 export async function generateMetadata({ params }: PageProps<"/invite/[slug]">): Promise<Metadata> {
   const event = getEvent((await params).slug);
@@ -46,7 +53,7 @@ export default async function EventPage({ params }: PageProps<"/invite/[slug]">)
               <span className="muted">{event.address ?? "[VENUE ADDRESS]"}</span>
             </dd>
             <dt className="caps">Ticket</dt>
-            <dd>{kind === "free" ? "Free · RSVP requested" : `${formatPrice(event.priceCents)} per person`}</dd>
+            <dd>{ticketText(event)}</dd>
           </dl>
 
           <p className="event-description">{event.description ?? "[A few lines about the event.]"}</p>
@@ -59,6 +66,11 @@ export default async function EventPage({ params }: PageProps<"/invite/[slug]">)
             <Link href={`/invite/${event.slug}/tickets`} className="button">
               {buttonLabel}
             </Link>
+          )}
+          {event.doorPriceCents && (
+            <p className="button-note">
+              RSVP here, then bring {formatPrice(event.doorPriceCents)} cash to the door. Nothing is charged online.
+            </p>
           )}
         </div>
       </div>

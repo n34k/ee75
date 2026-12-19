@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Crest } from "@/components/crest";
-import { eventKind, getEvent } from "@/lib/events";
+import { eventKind, formatPrice, getEvent } from "@/lib/events";
 import { APP_ID, getStripe } from "@/lib/stripe";
 
 export const metadata: Metadata = { title: "Confirmation", robots: { index: false } };
@@ -56,6 +56,11 @@ export default async function SuccessPage({ params, searchParams }: PageProps<"/
         {event.day.short} · {event.time} · {event.venue}
       </p>
       <p>{body}</p>
+      {outcome === "rsvp" && event.doorPriceCents && (
+        <p>
+          <strong>Please bring {formatPrice(event.doorPriceCents)} cash</strong> for your buy-in at the door.
+        </p>
+      )}
       {outcome === "failed" ? (
         <Link href={`/invite/${event.slug}/tickets`} className="button">
           Back to the form

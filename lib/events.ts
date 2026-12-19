@@ -7,10 +7,26 @@ export type EventDay = {
   short: string;
 };
 
-const THU: EventDay = { heading: "Thursday · February 25", long: "Thursday, February 25, 2027", short: "Thu, Feb 25" };
-const FRI: EventDay = { heading: "Friday · February 26", long: "Friday, February 26, 2027", short: "Fri, Feb 26" };
-const SAT: EventDay = { heading: "Saturday · February 27", long: "Saturday, February 27, 2027", short: "Sat, Feb 27" };
-const SUN: EventDay = { heading: "Sunday · February 28", long: "Sunday, February 28, 2027", short: "Sun, Feb 28" };
+const THU: EventDay = {
+  heading: "Thursday · February 25",
+  long: "Thursday, February 25, 2027",
+  short: "Thu, Feb 25",
+};
+const FRI: EventDay = {
+  heading: "Friday · February 26",
+  long: "Friday, February 26, 2027",
+  short: "Fri, Feb 26",
+};
+const SAT: EventDay = {
+  heading: "Saturday · February 27",
+  long: "Saturday, February 27, 2027",
+  short: "Sat, Feb 27",
+};
+const SUN: EventDay = {
+  heading: "Sunday · February 28",
+  long: "Sunday, February 28, 2027",
+  short: "Sun, Feb 28",
+};
 
 export type ReunionEvent = {
   slug: string;
@@ -29,6 +45,10 @@ export type ReunionEvent = {
    * 0 = free RSVP. null = not decided yet (the button is disabled).
    */
   priceCents: number | null;
+  /** Paid events only: also offer a couple ticket at this total price. */
+  couplePriceCents?: number;
+  /** Free RSVP events only: cash due at the door. Shown to people, never charged online. */
+  doorPriceCents?: number;
 };
 
 export const events: ReunionEvent[] = [
@@ -52,7 +72,7 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at Dragonfly Golf Club",
     address: "43369 Ave 12, Madera, CA",
     description: null,
-    priceCents: null,
+    priceCents: 10000,
   },
   {
     slug: "opening-reception",
@@ -74,7 +94,8 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at the ΣΧ house",
     address: "1456 E Bulldog Lane, Fresno, CA",
     description: null,
-    priceCents: null,
+    priceCents: 0,
+    doorPriceCents: 20000,
   },
   {
     slug: "bowling",
@@ -90,7 +111,7 @@ export const events: ReunionEvent[] = [
   {
     slug: "cocktail-reception",
     day: SAT,
-    time: "5–6 PM",
+    time: "4–6 PM",
     name: "Cocktail Reception",
     venue: "The Red Room",
     flyerSubtitle: "at The Red Room",
@@ -107,7 +128,8 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at Pardini’s",
     address: "2257 W Shaw Ave, Fresno, CA",
     description: null,
-    priceCents: null,
+    priceCents: 10000,
+    couplePriceCents: 20000,
   },
   {
     slug: "departure-brunch",
@@ -131,6 +153,14 @@ export type EventKind = "paid" | "free" | "undecided";
 export function eventKind({ priceCents }: Pick<ReunionEvent, "priceCents">): EventKind {
   if (priceCents === null) return "undecided";
   return priceCents === 0 ? "free" : "paid";
+}
+
+export type TicketType = "single" | "couple";
+
+/** The online price of a ticket, or null if the event doesn't sell that type. */
+export function ticketPrice(event: ReunionEvent, type: TicketType): number | null {
+  if (!event.priceCents) return null;
+  return type === "couple" ? (event.couplePriceCents ?? null) : event.priceCents;
 }
 
 export function formatPrice(priceCents: number | null): string {

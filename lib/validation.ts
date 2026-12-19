@@ -15,6 +15,8 @@ export const detailsSchema = z.object({
     .regex(/^\d{4}$/, "Select a year")
     .refine((year) => Number(year) >= FIRST_YEAR && Number(year) <= LAST_YEAR, "Select a year"),
   showOnList: z.boolean(),
+  ticketType: z.enum(["single", "couple"], "Select a ticket").default("single"),
+  guestName: z.string().trim().max(200, "Use 200 characters or fewer").default(""),
 });
 
 export type Details = z.infer<typeof detailsSchema>;
