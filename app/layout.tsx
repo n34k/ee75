@@ -15,6 +15,8 @@ const inter = Inter({ subsets: ["latin", "greek"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: { default: "Epsilon Eta 75th Anniversary Reunion", template: "%s · Epsilon Eta 75th" },
   description: "Epsilon Eta Chapter of Sigma Chi, Fresno State. February 25–28, 2027.",
+  // The preview image comes from app/opengraph-image.jpg.
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
