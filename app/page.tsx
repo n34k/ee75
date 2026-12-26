@@ -61,7 +61,7 @@ export default function Home() {
             <div className="schedule-intro">
               <p className="caps">The schedule</p>
               <h2>Four days, seventy-five years</h2>
-              <p className="muted">Select an event for details and tickets.</p>
+              <p className="muted">Select an event for details and to RSVP.</p>
             </div>
             {days.map((day) => (
               <div key={day.heading} className="sched-day">
@@ -75,7 +75,7 @@ export default function Home() {
                         <span className="sched-name">{event.name}</span>
                         <span className="sched-venue">{event.venue}</span>
                       </span>
-                      <span className="sched-more">Details &amp; tickets →</span>
+                      <span className="sched-more">Details &amp; RSVP →</span>
                     </Link>
                   ))}
               </div>
