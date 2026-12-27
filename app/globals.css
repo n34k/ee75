@@ -67,7 +67,7 @@ a:hover { color: var(--gold-hover); }
 .hero-house figcaption { max-width: 420px; font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 19px; line-height: 1.4; color: var(--text-secondary); }
 .hero-house em { font-style: normal; color: var(--gold); }
 .hero-house cite { font-family: var(--sans); font-style: normal; font-weight: 400; font-size: 13px; color: var(--muted); }
-.hero .button { min-height: 52px; margin-top: 56px; padding: 0 32px; font-size: 14px; }
+.hero-arrow { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-top: 40px; }
 
 /* Schedule */
 .schedule { background: var(--navy-alt); border: solid rgba(217, 184, 108, 0.25); border-width: 1px 0; }

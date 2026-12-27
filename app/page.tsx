@@ -51,8 +51,10 @@ export default function Home() {
             </figure>
           </div>
 
-          <a href="#schedule" className="button">
-            See the weekend
+          <a href="#schedule" className="hero-arrow" aria-label="See the schedule">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 4v16M5 13l7 7 7-7" />
+            </svg>
           </a>
         </section>
 
