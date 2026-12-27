@@ -43,8 +43,15 @@ Three optional fields cover special cases:
 
 Changes take a minute or two to show on the site, because Stripe's search index and the site's 60-second cache both lag.
 
+## Bot protection
+
+- **Vercel BotID** checks every RSVP and ticket request. The pages it covers are listed in `instrumentation-client.ts`. If a form moves outside `/invite/`, add its path there, or every visitor will be blocked. BotID always passes in local development, so test changes to it on a Vercel preview.
+- **Rate limit:** this is a Vercel Firewall rule, not code. In the project's Firewall tab, add a rule: request path starts with `/invite/` and method is `POST`, then rate limit to 20 requests per 10 minutes per IP address.
+
 ## Before launch
 
 - Set every price, address and description in `lib/events.ts`.
 - Use the live Stripe keys in the hosting environment.
-- Turn on email receipts for successful payments in Stripe's customer email settings.
+- Turn on refund emails in Stripe's customer email settings. Receipts for live payments are sent whatever that setting is.
+- Add the rate limit rule described above.
+- Buy one real ticket, check the receipt, then refund it.

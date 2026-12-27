@@ -1,4 +1,4 @@
-import { eventKind, formatPrice, ticketPrice, type ReunionEvent, type TicketType } from "@/lib/events";
+import { CONTACT_EMAIL, eventKind, formatPrice, ticketPrice, type ReunionEvent, type TicketType } from "@/lib/events";
 import { Crest } from "./crest";
 
 export function OrderSummary({ event, ticketType = "single" }: { event: ReunionEvent; ticketType?: TicketType }) {
@@ -41,7 +41,10 @@ export function OrderSummary({ event, ticketType = "single" }: { event: ReunionE
             <span>Total</span>
             <span>{price}</span>
           </div>
-          <p className="summary-note">A receipt and ticket confirmation are emailed to you.</p>
+          <p className="summary-note">Stripe will email your receipt, which includes the event details.</p>
+          <p className="summary-note">
+            Refunds: email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> to request one.
+          </p>
         </>
       )}
     </aside>

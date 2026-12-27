@@ -1,6 +1,7 @@
 "use server";
 
-import { eventKind, getEvent, ticketPrice } from "@/lib/events";
+import { checkBotId } from "botid/server";
+import { CONTACT_EMAIL, eventKind, getEvent, ticketPrice, type ReunionEvent } from "@/lib/events";
 import { APP_ID, getStripe } from "@/lib/stripe";
 import { parseDetails, type Details, type FieldErrors } from "@/lib/validation";
 
@@ -9,6 +10,23 @@ export type RsvpResult = { ok: true } | Failure;
 export type TicketIntentResult = { ok: true; clientSecret: string } | Failure;
 
 const CHECK_FIELDS = "Please check the highlighted fields.";
+const BLOCKED: Failure = {
+  ok: false,
+  message: `We couldn’t confirm this request came from a person. Refresh the page and try again, or email ${CONTACT_EMAIL}.`,
+};
+
+/** Appears on the buyer's Stripe receipt. */
+function receiptDescription(event: ReunionEvent, couple: boolean): string {
+  return [
+    `${event.name}${couple ? " (couple)" : ""}`,
+    "Epsilon Eta 75th",
+    `${event.day.long}, ${event.time}`,
+    event.venue,
+    event.address,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function attendeeMetadata(kind: "ticket" | "rsvp", slug: string, details: Details) {
   return {
@@ -43,6 +61,7 @@ export async function submitRsvp(slug: unknown, input: unknown): Promise<RsvpRes
   };
 
   try {
+    if ((await checkBotId()).isBot) return BLOCKED;
     const stripe = getStripe();
     // list() is immediately consistent; search() isn't.
     let existingId: string | undefined;
@@ -84,12 +103,13 @@ export async function createTicketIntent(slug: unknown, input: unknown): Promise
   if (!amount) return { ok: false, message: "That ticket isn’t available for this event." };
 
   try {
+    if ((await checkBotId()).isBot) return BLOCKED;
     const intent = await getStripe().paymentIntents.create({
       amount,
       currency: "usd",
       allowed_payment_method_types: ["card"],
       receipt_email: details.email,
-      description: `${event.name}${couple ? " (couple)" : ""} · Epsilon Eta 75th`,
+      description: receiptDescription(event, couple),
       metadata: {
         ...attendeeMetadata("ticket", event.slug, details),
         ticket_type: details.ticketType,

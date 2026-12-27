@@ -4,6 +4,8 @@ const stripe = vi.hoisted(() => ({
   paymentIntents: { create: vi.fn() },
   customers: { list: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
+const checkBotId = vi.hoisted(() => vi.fn());
+vi.mock("botid/server", () => ({ checkBotId }));
 vi.mock("@/lib/stripe", () => ({ APP_ID: "ee75", getStripe: () => stripe }));
 
 import { createTicketIntent, submitRsvp } from "@/app/invite/[slug]/tickets/actions";
@@ -32,6 +34,7 @@ const listReturns = (customers: object[]) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  checkBotId.mockResolvedValue({ isBot: false });
   setPrice("formal-dinner", 12500);
   setPrice("family-night", 0);
   setPrice("golf", null);
@@ -72,6 +75,15 @@ describe("refusals", () => {
   });
 });
 
+test("bots are refused before anything reaches Stripe", async () => {
+  checkBotId.mockResolvedValue({ isBot: true });
+  for (const result of [await submitRsvp("family-night", details), await createTicketIntent("formal-dinner", details)]) {
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining("fresnoalumni@sigmachi.com") });
+  }
+  expect(stripe.customers.list).not.toHaveBeenCalled();
+  expectNoWrites();
+});
+
 test("the charge uses the configured price, whatever the client sends", async () => {
   const result = await createTicketIntent("formal-dinner", { ...details, amount: 1, priceCents: 1 });
   expect(result).toEqual({ ok: true, clientSecret: "secret" });
@@ -80,7 +92,8 @@ test("the charge uses the configured price, whatever the client sends", async ()
     currency: "usd",
     allowed_payment_method_types: ["card"],
     receipt_email: "james@example.com",
-    description: "Formal Dinner Party · Epsilon Eta 75th",
+    description:
+      "Formal Dinner Party · Epsilon Eta 75th · Saturday, February 27, 2027, 6 PM · Pardini’s · 2257 W Shaw Ave, Fresno, CA",
     metadata: {
       app: "ee75",
       kind: "ticket",
@@ -112,7 +125,7 @@ describe("configured prices", () => {
   test("a couple ticket records both people", async () => {
     await createTicketIntent("formal-dinner", { ...details, ticketType: "couple", guestName: " Mary " });
     expect(created()).toMatchObject({
-      description: "Formal Dinner Party (couple) · Epsilon Eta 75th",
+      description: expect.stringContaining("Formal Dinner Party (couple) · Epsilon Eta 75th · "),
       metadata: { ticket_type: "couple", party_size: "2", guest_name: "Mary" },
     });
   });
@@ -137,6 +150,15 @@ describe("configured prices", () => {
     expect((await createTicketIntent(slug, { ...details, ticketType })).ok).toBe(false);
     expectNoWrites();
   });
+
+  test.each(["family-night", "opening-reception", "bowling", "departure-brunch"])(
+    "%s takes a free RSVP and refuses payment",
+    async (slug) => {
+      expect((await createTicketIntent(slug, details)).ok).toBe(false);
+      expectNoWrites();
+      expect(await submitRsvp(slug, details)).toEqual({ ok: true });
+    },
+  );
 
   test("poker and cocktails take a free RSVP, and the paid events don't", async () => {
     expect(await submitRsvp("cocktail-reception", details)).toEqual({ ok: true });

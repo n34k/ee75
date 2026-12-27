@@ -1,3 +1,5 @@
+export const CONTACT_EMAIL = "fresnoalumni@sigmachi.com";
+
 export type EventDay = {
   /** Schedule heading, e.g. "Thursday · February 25" */
   heading: string;
@@ -63,7 +65,7 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at Downing Planetarium",
     address: "5320 N Maple Ave, Fresno, CA",
     description: null,
-    priceCents: null,
+    priceCents: 0,
   },
   {
     slug: "golf",
@@ -85,7 +87,7 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at Smittcamp Alumni House",
     address: "2625 E. Matoian Way (SH 124), Fresno, CA",
     description: null,
-    priceCents: null,
+    priceCents: 0,
   },
   {
     slug: "holdem",
@@ -108,7 +110,7 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at Bulldog Bowl",
     address: "5280 N Jackson Ave, Fresno, CA",
     description: null,
-    priceCents: null,
+    priceCents: 0,
   },
   {
     slug: "cocktail-reception",
@@ -143,7 +145,7 @@ export const events: ReunionEvent[] = [
     flyerSubtitle: "at the ΣΧ house",
     address: "1456 E Bulldog Lane, Fresno, CA",
     description: null,
-    priceCents: null,
+    priceCents: 0,
   },
 ];
 
