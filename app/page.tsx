@@ -6,8 +6,7 @@ import badge from "@/public/images/badge.png";
 import house from "@/public/images/house.jpg";
 import pin from "@/public/images/pin.png";
 
-const scheduled = events.filter((event) => !event.hidden);
-const days = [...new Set(scheduled.map((event) => event.day))];
+const days = [...new Set(events.map((event) => event.day))];
 
 export default function Home() {
   return (
@@ -67,7 +66,7 @@ export default function Home() {
             {days.map((day) => (
               <div key={day.heading} className="sched-day">
                 <h3 className="caps">{day.heading}</h3>
-                {scheduled
+                {events
                   .filter((event) => event.day === day)
                   .map((event) => (
                     <Link key={event.slug} href={`/invite/${event.slug}`} className="sched-row">
