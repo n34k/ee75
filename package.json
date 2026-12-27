@@ -11,7 +11,9 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "guests": "node --no-warnings --conditions=react-server --env-file-if-exists=.env.live.local scripts/guest-list.mjs live",
+    "guests:test": "node --no-warnings --conditions=react-server --env-file-if-exists=.env.local scripts/guest-list.mjs test"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^8.0.1",
