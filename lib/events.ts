@@ -53,6 +53,8 @@ export type ReunionEvent = {
   doorPriceCents?: number;
   /** Free RSVP events only: guests pay for their own orders at the venue. */
   noHost?: boolean;
+  /** Leaves the event off the schedule. Anyone with the link can still open it. */
+  hidden?: boolean;
 };
 
 export const events: ReunionEvent[] = [
@@ -146,6 +148,19 @@ export const events: ReunionEvent[] = [
     address: "1456 E Bulldog Lane, Fresno, CA",
     description: null,
     priceCents: 0,
+  },
+  // Temporary: for trying a real purchase. 50 cents is Stripe's minimum charge.
+  {
+    slug: "test-purchase",
+    day: SUN,
+    time: "Test only",
+    name: "Test Purchase",
+    venue: "Not a real event",
+    flyerSubtitle: "not a real event",
+    address: "No address",
+    description: "This page is for testing payments. Please don’t buy this ticket.",
+    priceCents: 50,
+    hidden: true,
   },
 ];
 
