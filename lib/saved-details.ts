@@ -1,9 +1,13 @@
+import { z } from "zod";
 import { detailsSchema, type Details } from "./validation";
 
 const KEY = "ee75-details";
 
-const savedSchema = detailsSchema.omit({ ticketType: true, guestName: true });
-export type SavedDetails = Omit<Details, "ticketType" | "guestName">;
+const savedSchema = detailsSchema.omit({ ticketType: true, guestName: true }).extend({
+  /** Slugs of the events this person has RSVP'd to from this browser. */
+  rsvps: z.array(z.string()).default([]),
+});
+export type SavedDetails = z.infer<typeof savedSchema>;
 
 // Read from storage once per page load, so another tab can't replace what someone is typing here.
 let current: SavedDetails | null | undefined;
@@ -31,9 +35,15 @@ export function getSavedDetails(): SavedDetails | null {
   return current;
 }
 
-/** Remembers a person's details in this browser, leaving out the ticket type and guest name. */
-export function saveDetails(details: Details) {
-  const saved = savedSchema.parse(details);
+/**
+ * Remembers a person's details in this browser, leaving out the ticket type and guest name.
+ * Pass `rsvpSlug` after an RSVP. A different email is a different person, so their RSVPs start empty.
+ */
+export function saveDetails(details: Details, rsvpSlug?: string) {
+  const previous = getSavedDetails();
+  const rsvps = new Set(previous?.email === details.email ? previous.rsvps : []);
+  if (rsvpSlug) rsvps.add(rsvpSlug);
+  const saved = savedSchema.parse({ ...details, rsvps: [...rsvps] });
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {

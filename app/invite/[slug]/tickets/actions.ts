@@ -6,7 +6,8 @@ import { APP_ID, getStripe } from "@/lib/stripe";
 import { parseDetails, type Details, type FieldErrors } from "@/lib/validation";
 
 type Failure = { ok: false; message: string; fieldErrors?: FieldErrors };
-export type RsvpResult = { ok: true } | Failure;
+/** `already` means this email had an active RSVP, which has now been updated. */
+export type RsvpResult = { ok: true; already: boolean } | Failure;
 export type TicketIntentResult = { ok: true; clientSecret: string } | Failure;
 
 const CHECK_FIELDS = "Please check the highlighted fields.";
@@ -65,10 +66,12 @@ export async function submitRsvp(slug: unknown, input: unknown): Promise<RsvpRes
     const stripe = getStripe();
     // list() is immediately consistent; search() isn't.
     let existingId: string | undefined;
+    let already = false;
     for await (const customer of stripe.customers.list({ email: details.email, limit: 100 })) {
       const { app, event_slug, kind } = customer.metadata;
       if (app === APP_ID && event_slug === event.slug && kind === "rsvp") {
         existingId = customer.id;
+        already = customer.metadata.cancelled !== "true";
         break;
       }
     }
@@ -82,7 +85,7 @@ export async function submitRsvp(slug: unknown, input: unknown): Promise<RsvpRes
     } else {
       await stripe.customers.create({ ...record, email: details.email });
     }
-    return { ok: true };
+    return { ok: true, already };
   } catch (error) {
     console.error("RSVP failed", error);
     return { ok: false, message: "We couldn’t save your RSVP. Please try again in a moment." };
