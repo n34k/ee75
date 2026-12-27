@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { submitRsvp } from "@/app/invite/[slug]/tickets/actions";
+import { saveDetails } from "@/lib/saved-details";
 import { parseDetails, type FieldErrors } from "@/lib/validation";
 import { DetailsFields, focusFirstError, FormFooter, readDetails } from "./details-fields";
 
@@ -23,7 +24,10 @@ export function RsvpForm({ slug }: { slug: string }) {
     setPending(true);
     try {
       const result = await submitRsvp(slug, parsed.details);
-      if (result.ok) return router.push(`/invite/${slug}/tickets/success`);
+      if (result.ok) {
+        saveDetails(parsed.details);
+        return router.push(`/invite/${slug}/tickets/success`);
+      }
       setErrors(result.fieldErrors ?? {});
       setMessage(result.message);
     } catch {

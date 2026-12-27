@@ -137,6 +137,9 @@ a:hover { color: var(--gold-hover); }
 .choice input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--gold); outline: none; }
 .choice span:last-child { margin-left: auto; color: var(--gold); font-weight: 600; }
 .error { font-size: 14px; line-height: 1.5; color: var(--error); }
+.saved-note { font-size: 14px; color: var(--muted); }
+.text-button { padding: 0; border: 0; background: none; font: inherit; color: var(--gold); cursor: pointer; }
+.text-button:hover { color: var(--gold-hover); }
 .secure-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; cursor: pointer; }
 .check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--gold); }
