@@ -7,7 +7,7 @@ import { APP_ID, getStripe } from "@/lib/stripe";
 
 export const metadata: Metadata = { title: "Confirmation", robots: { index: false } };
 
-type Outcome = "rsvp" | "paid" | "processing" | "failed" | "unknown";
+type Outcome = "rsvp" | "already" | "paid" | "processing" | "failed" | "unknown";
 
 async function getPaymentOutcome(paymentIntentId: unknown, slug: string): Promise<Outcome> {
   if (typeof paymentIntentId !== "string" || !/^pi_\w+$/.test(paymentIntentId)) return "failed";
@@ -26,6 +26,10 @@ const LIST_NOTE = "Your name will appear on the event page within a minute or so
 
 const COPY: Record<Outcome, { heading: string; body: string }> = {
   rsvp: { heading: "You’re on the list", body: LIST_NOTE },
+  already: {
+    heading: "You’re already on the list",
+    body: "You had already RSVP’d for this event, so there’s nothing more to do. We’ve saved any changes to your details.",
+  },
   paid: { heading: "You’re going", body: `${LIST_NOTE} Stripe will email your receipt.` },
   processing: {
     heading: "Payment processing",
@@ -42,9 +46,14 @@ export default async function SuccessPage({ params, searchParams }: PageProps<"/
   const event = getEvent((await params).slug);
   if (!event) notFound();
 
-  const { payment_intent } = await searchParams;
+  const { payment_intent, already } = await searchParams;
   const outcome =
-    eventKind(event) === "free" && !payment_intent ? "rsvp" : await getPaymentOutcome(payment_intent, event.slug);
+    eventKind(event) === "free" && !payment_intent
+      ? already
+        ? "already"
+        : "rsvp"
+      : await getPaymentOutcome(payment_intent, event.slug);
+  const isRsvp = outcome === "rsvp" || outcome === "already";
   const { heading, body } = COPY[outcome];
 
   return (
@@ -56,12 +65,12 @@ export default async function SuccessPage({ params, searchParams }: PageProps<"/
         {event.day.short} · {event.time} · {event.venue}
       </p>
       <p>{body}</p>
-      {outcome === "rsvp" && event.doorPriceCents && (
+      {isRsvp && event.doorPriceCents && (
         <p>
           <strong>Please bring {formatPrice(event.doorPriceCents)} cash</strong> for your buy-in at the door.
         </p>
       )}
-      {outcome === "rsvp" && event.noHost && (
+      {isRsvp && event.noHost && (
         <p>This is a no-host event, so you’ll pay for your own orders at the venue.</p>
       )}
       {outcome === "failed" ? (

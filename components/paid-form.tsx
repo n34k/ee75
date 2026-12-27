@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { createTicketIntent } from "@/app/invite/[slug]/tickets/actions";
 import { formatPrice, ticketPrice, type ReunionEvent, type TicketType } from "@/lib/events";
+import { saveDetails } from "@/lib/saved-details";
 import { parseDetails, type FieldErrors } from "@/lib/validation";
 import { DetailsFields, Field, focusFirstError, FormFooter, readDetails } from "./details-fields";
 import { OrderSummary } from "./order-summary";
@@ -141,6 +142,9 @@ function CheckoutForm({ event, ticketType, onTicketTypeChange }: FormProps) {
         }
         attempt.current = { details: detailsKey, clientSecret: result.clientSecret };
       }
+
+      // Saved before paying, because a successful payment leaves this page.
+      saveDetails(details);
 
       // On success, Stripe sends the browser to return_url.
       const { error } = await stripe.confirmPayment({

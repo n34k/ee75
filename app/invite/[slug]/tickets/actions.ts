@@ -1,14 +1,33 @@
 "use server";
 
-import { eventKind, getEvent, ticketPrice } from "@/lib/events";
+import { checkBotId } from "botid/server";
+import { CONTACT_EMAIL, eventKind, getEvent, ticketPrice, type ReunionEvent } from "@/lib/events";
 import { APP_ID, getStripe } from "@/lib/stripe";
 import { parseDetails, type Details, type FieldErrors } from "@/lib/validation";
 
 type Failure = { ok: false; message: string; fieldErrors?: FieldErrors };
-export type RsvpResult = { ok: true } | Failure;
+/** `already` means this email had an active RSVP, which has now been updated. */
+export type RsvpResult = { ok: true; already: boolean } | Failure;
 export type TicketIntentResult = { ok: true; clientSecret: string } | Failure;
 
 const CHECK_FIELDS = "Please check the highlighted fields.";
+const BLOCKED: Failure = {
+  ok: false,
+  message: `We couldn’t confirm this request came from a person. Refresh the page and try again, or email ${CONTACT_EMAIL}.`,
+};
+
+/** Appears on the buyer's Stripe receipt. */
+function receiptDescription(event: ReunionEvent, couple: boolean): string {
+  return [
+    `${event.name}${couple ? " (couple)" : ""}`,
+    "Epsilon Eta 75th",
+    `${event.day.long}, ${event.time}`,
+    event.venue,
+    event.address,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function attendeeMetadata(kind: "ticket" | "rsvp", slug: string, details: Details) {
   return {
@@ -43,13 +62,16 @@ export async function submitRsvp(slug: unknown, input: unknown): Promise<RsvpRes
   };
 
   try {
+    if ((await checkBotId()).isBot) return BLOCKED;
     const stripe = getStripe();
     // list() is immediately consistent; search() isn't.
     let existingId: string | undefined;
+    let already = false;
     for await (const customer of stripe.customers.list({ email: details.email, limit: 100 })) {
       const { app, event_slug, kind } = customer.metadata;
       if (app === APP_ID && event_slug === event.slug && kind === "rsvp") {
         existingId = customer.id;
+        already = customer.metadata.cancelled !== "true";
         break;
       }
     }
@@ -63,7 +85,7 @@ export async function submitRsvp(slug: unknown, input: unknown): Promise<RsvpRes
     } else {
       await stripe.customers.create({ ...record, email: details.email });
     }
-    return { ok: true };
+    return { ok: true, already };
   } catch (error) {
     console.error("RSVP failed", error);
     return { ok: false, message: "We couldn’t save your RSVP. Please try again in a moment." };
@@ -84,12 +106,13 @@ export async function createTicketIntent(slug: unknown, input: unknown): Promise
   if (!amount) return { ok: false, message: "That ticket isn’t available for this event." };
 
   try {
+    if ((await checkBotId()).isBot) return BLOCKED;
     const intent = await getStripe().paymentIntents.create({
       amount,
       currency: "usd",
       allowed_payment_method_types: ["card"],
       receipt_email: details.email,
-      description: `${event.name}${couple ? " (couple)" : ""} · Epsilon Eta 75th`,
+      description: receiptDescription(event, couple),
       metadata: {
         ...attendeeMetadata("ticket", event.slug, details),
         ticket_type: details.ticketType,

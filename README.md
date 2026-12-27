@@ -39,12 +39,21 @@ Three optional fields cover special cases:
 
 - **Paid tickets** are under **Payments**. Each payment's metadata shows the event and the buyer's details. To cancel someone, **refund the full payment**. They then drop off the list. A partial refund keeps them on it.
 - **Free RSVPs** are under **Customers**. To remove someone, add the metadata `cancelled` = `true` to their Customer, or delete the Customer. If a cancelled person submits the RSVP form again, they go back on the list.
-- **Headcounts:** export Payments and Customers to CSV with metadata columns, then filter by `event_slug`. For payments, count only the successful ones that weren't refunded, and add up `party_size` instead of counting rows: a couple is one payment for two people. A couple's payment also has `ticket_type` = `couple` and, if it was given, `guest_name`. The site's list leaves out people who chose not to show their name, so use the export for real headcounts.
+- **Guest list and headcounts:** run `npm run guests`. It prints the headcount for each event and saves one spreadsheet file (CSV) in `guest-lists/` with everyone's event, name, email, phone, pledge class, party size and dinner guest. Refunded, failed and cancelled signups are left out. People who chose not to show their name on the site are included and marked. A couple is one row with a party size of 2, so add up `Party size` instead of counting rows.
 
-Changes take a minute or two to show on the site, because Stripe's search index and the site's 60-second cache both lag.
+`npm run guests` needs Node 22.18 or later and a live key. In the live Stripe account, create a restricted key with read access to Customers, PaymentIntents and Charges, and put it in `.env.live.local` as `STRIPE_SECRET_KEY=rk_live_...`. To list sandbox signups instead, run `npm run guests:test`, which uses `.env.local`. The files contain contact details, so Git ignores them. Share them carefully.
+
+Changes in Stripe take a minute or two to show on the site, because Stripe's search index and the site's 60-second cache both lag.
+
+## Bot protection
+
+- **Vercel BotID** checks every RSVP and ticket request. The pages it covers are listed in `instrumentation-client.ts`. If a form moves outside `/invite/`, add its path there, or every visitor will be blocked. BotID always passes in local development, so test changes to it on a Vercel preview.
+- **Rate limit:** this is a Vercel Firewall rule, not code. In the project's Firewall tab, add a rule: request path starts with `/invite/` and method is `POST`, then rate limit to 20 requests per 10 minutes per IP address.
 
 ## Before launch
 
 - Set every price, address and description in `lib/events.ts`.
 - Use the live Stripe keys in the hosting environment.
-- Turn on email receipts for successful payments in Stripe's customer email settings.
+- Turn on refund emails in Stripe's customer email settings. Receipts for live payments are sent whatever that setting is.
+- Add the rate limit rule described above.
+- Buy one real ticket, check the receipt, then refund it.

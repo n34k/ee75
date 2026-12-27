@@ -11,11 +11,14 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "guests": "node --no-warnings --conditions=react-server --env-file-if-exists=.env.live.local scripts/guest-list.mjs live",
+    "guests:test": "node --no-warnings --conditions=react-server --env-file-if-exists=.env.local scripts/guest-list.mjs test"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^8.0.1",
     "@stripe/stripe-js": "^10.5.1",
+    "botid": "^1.5.17",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
