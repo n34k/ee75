@@ -145,13 +145,12 @@ describe("configured prices", () => {
     ["holdem", "single"],
     ["holdem", "couple"],
     ["cocktail-reception", "single"],
-    ["bowling", "single"],
   ])("refuses to sell a %s %s ticket", async (slug, ticketType) => {
     expect((await createTicketIntent(slug, { ...details, ticketType })).ok).toBe(false);
     expectNoWrites();
   });
 
-  test.each(["family-night", "opening-reception", "bowling", "departure-brunch"])(
+  test.each(["family-night", "opening-reception", "departure-brunch"])(
     "%s takes a free RSVP and refuses payment",
     async (slug) => {
       expect((await createTicketIntent(slug, details)).ok).toBe(false);

@@ -64,11 +64,11 @@ test("works when storage is turned off", async () => {
 test("remembers RSVPs for one person, and starts again for another", async () => {
   const saved = await load();
   const james = { ...details, ticketType: "single" as const, guestName: "" };
-  saved.saveDetails(james, "bowling");
+  saved.saveDetails(james, "family-night");
   saved.saveDetails(james, "holdem");
   saved.saveDetails(james, "holdem");
   saved.saveDetails(james); // a ticket purchase keeps them
-  expect((await load()).getSavedDetails()?.rsvps).toEqual(["bowling", "holdem"]);
-  saved.saveDetails({ ...james, email: "bob@example.com" }, "bowling");
-  expect(saved.getSavedDetails()?.rsvps).toEqual(["bowling"]);
+  expect((await load()).getSavedDetails()?.rsvps).toEqual(["family-night", "holdem"]);
+  saved.saveDetails({ ...james, email: "bob@example.com" }, "family-night");
+  expect(saved.getSavedDetails()?.rsvps).toEqual(["family-night"]);
 });

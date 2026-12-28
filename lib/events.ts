@@ -102,17 +102,6 @@ export const events: ReunionEvent[] = [
     doorPriceCents: 20000,
   },
   {
-    slug: "bowling",
-    day: SAT,
-    time: "11 AM–2 PM",
-    name: "Bowling Tournament",
-    venue: "Bulldog Bowl",
-    flyerSubtitle: "at Bulldog Bowl",
-    address: "5280 N Jackson Ave, Fresno, CA",
-    description: null,
-    priceCents: 0,
-  },
-  {
     slug: "cocktail-reception",
     day: SAT,
     time: "4–6 PM",

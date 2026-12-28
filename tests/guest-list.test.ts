@@ -70,7 +70,7 @@ test("leaves out refunded, failed, cancelled and unrelated records", () => {
         payment(golf, { status: "requires_payment_method", latest_charge: null }),
         payment({}),
       ],
-      [customer(meta("rsvp", "bowling", "B", { cancelled: "true" })), customer({})],
+      [customer(meta("rsvp", "family-night", "B", { cancelled: "true" })), customer({})],
     ),
   ).toEqual([]);
 });
